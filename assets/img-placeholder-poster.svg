@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 750">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#20262c"/>
+      <stop offset="100%" stop-color="#14181c"/>
+    </linearGradient>
+  </defs>
+  <rect width="500" height="750" fill="url(#g)"/>
+  <g fill="none" stroke="#00c030" stroke-width="6" opacity="0.6">
+    <circle cx="250" cy="330" r="70"/>
+    <path d="M215 330 h70 M250 295 v70" stroke-width="8"/>
+  </g>
+  <text x="250" y="470" font-family="Arial, sans-serif" font-size="26" fill="#7c8792" text-anchor="middle" letter-spacing="2">NO POSTER</text>
+  <text x="250" y="505" font-family="Arial, sans-serif" font-size="20" fill="#00c030" text-anchor="middle" letter-spacing="4">CINEVAULT</text>
+</svg>
