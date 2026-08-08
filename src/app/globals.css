@@ -1,0 +1,617 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* =========================================================
+   CineVault design tokens
+   Palette is fixed by the PRD (§18):
+   bg #14181c · card #20262c · accent #00c030
+   text #ffffff · secondary text #cccccc
+   ========================================================= */
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-bebas);
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-heading: var(--font-bebas);
+
+  /* Brand tokens — the green accent and the muted text ramp */
+  --color-brand: var(--brand);
+  --color-brand-dim: var(--brand-dim);
+  --color-faint: var(--faint);
+  --color-elevated: var(--elevated);
+
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* CineVault is a dark-only product (PRD §18). Both :root and .dark
+   carry the same values so shadcn's `dark:` variants stay coherent. */
+:root,
+.dark {
+  --background: #14181c;
+  --foreground: #f4f6f8;
+
+  --card: #20262c;
+  --card-foreground: #f4f6f8;
+  --popover: #20262c;
+  --popover-foreground: #f4f6f8;
+
+  /* Brand green drives every primary action */
+  --primary: #00c030;
+  --primary-foreground: #06130a;
+
+  --secondary: #262d35;
+  --secondary-foreground: #f4f6f8;
+
+  --muted: #262d35;
+  --muted-foreground: #99a4af;
+
+  /* shadcn's `accent` is the hover surface, not the brand colour */
+  --accent: #2c343d;
+  --accent-foreground: #f4f6f8;
+
+  --destructive: #ff5c5c;
+
+  --border: rgba(255, 255, 255, 0.08);
+  --input: rgba(255, 255, 255, 0.14);
+  --ring: #00c030;
+
+  --radius: 0.875rem;
+
+  --brand: #00c030;
+  --brand-dim: #009426;
+  --faint: #626d78;
+  --elevated: #262d35;
+
+  /* Motion. Enter decelerates into place; exit is its mirror, so a reversible
+     transition retraces the path it arrived on rather than easing differently
+     in each direction. `move` is for things that travel across the screen
+     rather than arriving or leaving — it eases at both ends. */
+  --ease-out-cv: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-in-cv: cubic-bezier(1, 0, 0.68, 0.28);
+  --ease-move-cv: cubic-bezier(0.77, 0, 0.175, 1);
+
+  /* Height of the fixed chrome, so heroes can slide underneath it. */
+  --nav-height: 4rem;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+    scroll-behavior: smooth;
+  }
+  ::selection {
+    background: var(--brand);
+    color: #06130a;
+  }
+}
+
+@layer components {
+  /*
+   * Condensed display type for headings — the "cinema poster" voice.
+   *
+   * Deliberately carries no letter-spacing of its own. Tracking is size-
+   * specific: condensed caps read cramped when small and too airy when large,
+   * so each heading sets its own `tracking-*` (negative as size grows). One
+   * fixed value would be wrong at one end of the scale or the other.
+   */
+  .font-display {
+    font-family: var(--font-bebas), "Arial Narrow", sans-serif;
+    font-weight: 400;
+    font-optical-sizing: auto;
+  }
+
+  /* Thin perforated divider evoking a strip of film */
+  .film-strip {
+    height: 10px;
+    background-image: repeating-linear-gradient(
+      to right,
+      var(--elevated) 0 14px,
+      transparent 14px 24px
+    );
+    opacity: 0.6;
+  }
+
+  /* Readability scrim over movie backdrops */
+  .backdrop-scrim {
+    background: linear-gradient(
+        to top,
+        var(--background) 4%,
+        rgba(20, 24, 28, 0.85) 45%,
+        rgba(20, 24, 28, 0.45) 100%
+      ),
+      linear-gradient(to right, rgba(20, 24, 28, 0.95) 0%, rgba(20, 24, 28, 0.2) 70%);
+  }
+
+  /* ==========================================================================
+   * Billboard — the full-bleed opener a streaming service leads with.
+   * ======================================================================= */
+
+  /*
+   * Lets a hero start at the very top of the viewport and run underneath the
+   * bar, which otherwise occupies layout space like any sticky element.
+   */
+  .cv-under-nav {
+    margin-top: calc(var(--nav-height) * -1);
+    padding-top: var(--nav-height);
+  }
+
+  /*
+   * Three scrims, not one. Vertical, so the type at the bottom holds; radial
+   * from the left, so the copy block sits on its own darkness without dimming
+   * the whole still; and a short top wash so the nav stays legible over a
+   * bright frame. One gradient can only ever serve one of the three.
+   */
+  .cv-billboard-scrim {
+    background:
+      linear-gradient(to top, var(--background) 1%, rgba(20, 24, 28, 0.55) 34%, transparent 76%),
+      linear-gradient(
+        to right,
+        rgba(20, 24, 28, 0.94) 0%,
+        rgba(20, 24, 28, 0.6) 42%,
+        transparent 78%
+      ),
+      linear-gradient(to bottom, rgba(20, 24, 28, 0.8), transparent 20%);
+  }
+
+  /*
+   * The backdrop settles rather than appearing. A still that pops in at full
+   * size reads as a layout shift; 1100ms of deceleration from 8% over reads as
+   * a camera coming to rest. Long by UI standards, which is the point — this is
+   * the one editorial surface in the app, and it only plays once per load.
+   */
+  .cv-hero-media {
+    animation: cv-hero-settle 1100ms var(--ease-out-cv) both;
+  }
+
+  /* ==========================================================================
+   * Rails — horizontally scrolling rows of posters.
+   * ======================================================================= */
+
+  .cv-rail {
+    display: flex;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    /* `proximity`, not `mandatory`: a flick that lands between two posters
+       should stay where the user put it rather than being yanked. */
+    scroll-snap-type: x proximity;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+    /* Vertical room for the hover scale — the scroller would clip it. */
+    padding-block: 0.5rem 1rem;
+  }
+
+  .cv-rail::-webkit-scrollbar {
+    display: none;
+  }
+
+  .cv-rail > * {
+    scroll-snap-align: start;
+  }
+
+  /* Fades that only appear on the side that still has content behind it. */
+  .cv-rail-edge {
+    opacity: 0;
+    transition: opacity 220ms var(--ease-out-cv);
+  }
+
+  .cv-rail-edge[data-visible="true"] {
+    opacity: 1;
+  }
+
+  .cv-rail-arrow {
+    opacity: 0;
+    transition: opacity 180ms var(--ease-out-cv);
+  }
+
+  .cv-rail-arrow[data-enabled="false"] {
+    pointer-events: none;
+  }
+
+  /* Keyboard users never hover, so focus has to reveal it too. */
+  .cv-rail-arrow:focus-visible {
+    opacity: 1;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .cv-rail-shell:hover .cv-rail-arrow[data-enabled="true"] {
+      opacity: 1;
+    }
+  }
+
+  /* ==========================================================================
+   * Poster tiles.
+   * ======================================================================= */
+
+  .cv-tile-media {
+    transition:
+      transform 280ms var(--ease-out-cv),
+      box-shadow 280ms var(--ease-out-cv);
+  }
+
+  .cv-tile-overlay {
+    opacity: 0;
+    transition: opacity 220ms var(--ease-out-cv);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    /*
+     * The 160ms delay is the whole trick. Without it, sweeping the pointer
+     * across a rail sets off every tile it crosses. With it, the row stays
+     * still until you actually stop on something. Retracting carries no delay
+     * (the base rule's 0ms applies on the way out), so leaving feels instant
+     * while arriving feels deliberate.
+     */
+    .cv-tile:hover .cv-tile-media {
+      transform: scale(1.04);
+      box-shadow: 0 24px 50px -20px rgba(0, 0, 0, 0.85);
+      transition-delay: 160ms;
+    }
+
+    .cv-tile:hover .cv-tile-overlay {
+      opacity: 1;
+      transition-delay: 160ms;
+    }
+  }
+
+  /* Tabbing to a tile should reveal the same affordance a pointer would. */
+  .cv-tile:focus-within .cv-tile-overlay {
+    opacity: 1;
+  }
+
+  /* Declared after the hover block so a press wins over the hover scale. */
+  .cv-tile:active .cv-tile-media {
+    transform: scale(0.985);
+    transition-duration: 90ms;
+    transition-delay: 0ms;
+  }
+
+  /* ==========================================================================
+   * Entrance. Applied to rows and grids, staggered by --cv-index.
+   * ======================================================================= */
+
+  .cv-reveal {
+    animation: cv-rise 460ms var(--ease-out-cv) both;
+    animation-delay: calc(var(--cv-index, 0) * 45ms);
+  }
+
+  /*
+   * Press response.
+   *
+   * `:active` fires on pointer-down, and CSS propagates it to ancestors of the
+   * activated element — so pressing the link inside a card shrinks the whole
+   * card, with no JS on the input path. Transform and opacity only, so it stays
+   * on the compositor.
+   */
+  .cv-pressable {
+    transition:
+      transform 160ms var(--ease-out-cv),
+      border-color 160ms var(--ease-out-cv),
+      box-shadow 160ms var(--ease-out-cv);
+  }
+
+  .cv-pressable:active {
+    transform: scale(0.982);
+    transition-duration: 90ms;
+  }
+
+  @media (hover: hover) {
+    .cv-pressable:hover {
+      transform: translateY(-3px);
+    }
+
+    /* The image drifts in slower than the card lifts, so the card reads as a
+       frame the poster sits behind rather than one flat sticker. Scaling the
+       image inside the clip — not the frame — keeps the corner radius honest. */
+    .cv-pressable:hover .cv-zoom img {
+      transform: scale(1.045);
+    }
+
+    .cv-pressable:active {
+      transform: scale(0.982);
+    }
+  }
+
+  .cv-zoom img {
+    transition: transform 420ms var(--ease-out-cv);
+  }
+
+  /*
+   * Scroll edge effect: no divider while the page sits at the top, a blurred
+   * translucent edge once content actually passes underneath the bar. A
+   * permanent 1px rule draws a line where nothing is overlapping yet.
+   */
+  .cv-chrome {
+    transition:
+      background-color 220ms var(--ease-out-cv),
+      border-color 220ms var(--ease-out-cv),
+      backdrop-filter 220ms var(--ease-out-cv);
+    background-color: transparent;
+    border-color: transparent;
+  }
+
+  .cv-chrome[data-scrolled="true"] {
+    background-color: color-mix(in oklab, var(--background) 72%, transparent);
+    border-color: var(--border);
+    backdrop-filter: blur(20px) saturate(180%);
+  }
+
+  /*
+   * At rest the bar is transparent, which on the movie page means the nav sits
+   * directly on a film still. This gradient guarantees the links stay legible
+   * over arbitrary artwork without reading as a bar, and gets out of the way
+   * once the real glass takes over.
+   */
+  .cv-chrome::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(to bottom, rgba(20, 24, 28, 0.6), transparent);
+    transition: opacity 220ms var(--ease-out-cv);
+  }
+
+  .cv-chrome[data-scrolled="true"]::before {
+    opacity: 0;
+  }
+
+  /*
+   * Materialize, don't just fade: blur and scale resolve together so the panel
+   * reads as a real surface arriving, not a flat image cross-fading in.
+   */
+  .cv-materialize[data-open] {
+    animation: cv-materialize-in 260ms var(--ease-out-cv);
+  }
+
+  .cv-materialize[data-closed] {
+    animation: cv-materialize-out 180ms var(--ease-in-cv);
+  }
+}
+
+@keyframes cv-materialize-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.94);
+    filter: blur(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes cv-hero-settle {
+  from {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes cv-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* The reduced-motion stand-in for every entrance above. */
+@keyframes cv-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes cv-materialize-out {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+    filter: blur(0);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.97);
+    filter: blur(4px);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Accessibility preferences.
+ *
+ * Three independent signals, handled independently — a user who wants less
+ * motion has not asked for less transparency, and vice versa.
+ * ------------------------------------------------------------------------ */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  /*
+   * Reduced motion means a gentler equivalent, not the absence of feedback.
+   * Opacity still changes (it explains what happened); travel, scale, blur and
+   * overshoot do not. Zeroing tw-animate-css's own custom properties converts
+   * every enter/exit animation into a plain cross-fade at the source.
+   */
+  *,
+  *::before,
+  *::after {
+    --tw-enter-scale: 1 !important;
+    --tw-exit-scale: 1 !important;
+    --tw-enter-rotate: 0 !important;
+    --tw-exit-rotate: 0 !important;
+    --tw-enter-translate-x: 0 !important;
+    --tw-enter-translate-y: 0 !important;
+    --tw-exit-translate-x: 0 !important;
+    --tw-exit-translate-y: 0 !important;
+  }
+
+  /* The sheet is laid out by inset, so dropping its transform costs nothing.
+     The dialog's transform IS its centering, so that one is left alone. */
+  [data-slot="sheet-content"] {
+    transform: none !important;
+  }
+
+  .cv-materialize[data-open],
+  .cv-materialize[data-closed] {
+    animation: none;
+    transition: opacity 180ms ease;
+  }
+
+  .cv-pressable,
+  .cv-pressable:hover,
+  .cv-pressable:active,
+  .cv-pressable:hover .cv-zoom img,
+  .cv-tile:hover .cv-tile-media,
+  .cv-tile:active .cv-tile-media {
+    transform: none;
+  }
+
+  /* Entrances keep their opacity — that's what explains the arrival — and lose
+     the travel and the scale. The stagger goes too: with nothing moving, a
+     delay is just content withheld. */
+  .cv-reveal,
+  .cv-hero-media {
+    animation-name: cv-fade;
+    animation-duration: 240ms;
+    animation-delay: 0ms;
+  }
+
+  /* Jumping a rail by a page is fine; sliding it there is the part to drop. */
+  .cv-rail {
+    scroll-behavior: auto;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  /* Frost over: raise opacity and drop the blur rather than keeping a
+     see-through surface the user has asked not to have. */
+  .cv-chrome[data-scrolled="true"] {
+    background-color: var(--background);
+    backdrop-filter: none;
+  }
+
+  [data-slot="dialog-content"],
+  [data-slot="alert-dialog-content"],
+  [data-slot="sheet-content"] {
+    background-color: var(--card);
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root,
+  .dark {
+    --border: rgba(255, 255, 255, 0.32);
+    --muted-foreground: #c8d0d8;
+    --faint: #9aa5b0;
+  }
+
+  [data-slot="dialog-content"],
+  [data-slot="alert-dialog-content"],
+  [data-slot="sheet-content"] {
+    border: 1px solid var(--border);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * View transitions.
+ *
+ * A poster is the same object on both sides of a navigation, so it should be
+ * one object moving rather than two swapping. React names the pair; these rules
+ * only decide how the browser plays it.
+ * ------------------------------------------------------------------------ */
+
+/* The transition overlay swallows clicks while it runs. Let them through so a
+   navigation that lands mid-flight is still interactive. */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(.cv-morph) {
+  animation-duration: 380ms;
+  animation-timing-function: var(--ease-move-cv);
+}
+
+/* A poster changes aspect and crop between a tile and a hero, and the browser
+   interpolates that pixel-for-pixel. A touch of blur at the midpoint hides the
+   smearing without anyone being able to say what they saw. */
+::view-transition-image-pair(.cv-morph) {
+  animation-name: cv-morph-blur;
+}
+
+@keyframes cv-morph-blur {
+  30% {
+    filter: blur(3px);
+  }
+}
+
+/* The bar is the one thing that must not move: it's the fixed reference that
+   tells the eye the content travelled, not the viewport. */
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 100;
+}
+
+::view-transition-old(site-header) {
+  display: none;
+}
+
+::view-transition-new(site-header) {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}
