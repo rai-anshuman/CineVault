@@ -1,0 +1,70 @@
+// CineVault — schema
+// Mirrors PRD §16 (movies / watchlist / diary) with two deliberate changes:
+//
+//  1. `tmdbId` is nullable. The PHP schema made it NOT NULL UNIQUE, which left
+//     no room for the manual movie entry the PRD asks for in §15. SQLite (like
+//     MySQL) allows repeated NULLs in a unique index, so imported films stay
+//     de-duplicated while hand-entered ones simply carry no TMDb id.
+//
+//  2. Posters/backdrops store the *TMDb path* (`/abc.jpg`) rather than a fully
+//     resolved URL, so the image size is decided at render time instead of
+//     being frozen into the database. Manually entered films store a full
+//     `http(s)://` URL; `resolveImage()` in src/lib/tmdb.ts handles both.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Movie {
+  id           Int      @id @default(autoincrement())
+  tmdbId       Int?     @unique @map("tmdb_id")
+  title        String
+  director     String?
+  releaseYear  Int?     @map("release_year")
+  genre        String?
+  posterPath   String?  @map("poster_path")
+  backdropPath String?  @map("backdrop_path")
+  runtime      Int?
+  overview     String?
+  tmdbRating   Float?   @map("tmdb_rating")
+  userRating   Float?   @map("user_rating")
+  watched      Boolean  @default(false)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  watchlistEntry WatchlistEntry?
+  diaryEntries   DiaryEntry[]
+
+  @@index([createdAt])
+  @@map("movies")
+}
+
+model WatchlistEntry {
+  id      Int      @id @default(autoincrement())
+  movieId Int      @unique @map("movie_id")
+  addedAt DateTime @default(now()) @map("added_at")
+
+  // A movie can only sit on the watchlist once (PRD §13).
+  movie Movie @relation(fields: [movieId], references: [id], onDelete: Cascade)
+
+  @@map("watchlist")
+}
+
+model DiaryEntry {
+  id          Int      @id @default(autoincrement())
+  movieId     Int      @map("movie_id")
+  watchedDate DateTime @map("watched_date")
+  rating      Float?
+  notes       String?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  movie Movie @relation(fields: [movieId], references: [id], onDelete: Cascade)
+
+  @@index([watchedDate])
+  @@map("diary")
+}
